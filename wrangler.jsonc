@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wayline-work",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "limits": {
+    "subrequests": 10000
+  },
+  "routes": [
+    {
+      "pattern": "wayline.priovex.app/work*",
+      "zone_name": "priovex.app"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  }
+}
