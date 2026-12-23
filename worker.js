@@ -1844,9 +1844,54 @@ function renderHybridApp() {
   document.getElementById("learnAboutFooterBtn").addEventListener("click", openLearnAboutModal);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
+  // Deep-link hydration from NomadQuant Route Edge (/ -> /work?region=...&housing=...&origin=...&dest=...&theme=...&tab=advisor)
+  const urlP = new URLSearchParams(window.location.search);
+  const qTheme = urlP.get("theme");
+  if (qTheme && ["dark", "light", "cream"].includes(qTheme)) applyTheme(qTheme);
+  const qReg = (urlP.get("region") || "").toUpperCase();
+  if (["USA", "CANADA", "EUROPE", "ALL"].includes(qReg)) {
+    state.region = qReg;
+    document.getElementById("regionSelect").value = qReg;
+  }
+  const qHouse = (urlP.get("housing") || "").toLowerCase();
+  if (["vehicle", "apartment"].includes(qHouse)) {
+    state.housing = qHouse;
+    document.getElementById("housingSelect").value = qHouse;
+  }
+
+  function fuzzyMatchHubId(queryStr) {
+    if (!queryStr || !state.allCorridors.length) return "";
+    const raw = String(queryStr).trim().toUpperCase();
+    const exact = state.allCorridors.find(c => c.id === raw);
+    if (exact) return exact.id;
+    const low = raw.toLowerCase();
+    const cityToken = low.split(",")[0].split("-")[0].trim();
+    const byName = state.allCorridors.find(c =>
+      c.name.toLowerCase().includes(cityToken) ||
+      (cityToken.length >= 4 && c.subregion.toLowerCase().includes(cityToken))
+    );
+    return byName ? byName.id : "";
+  }
+
   renderZoneStrip();
   buildAdvisorSliders();
-  loadCorridors().then(() => runSmartAdvisor());
+  loadCorridors().then(() => {
+    const qOrig = fuzzyMatchHubId(urlP.get("origin"));
+    const qDest = fuzzyMatchHubId(urlP.get("dest"));
+    if (qOrig) document.getElementById("advOrigin").value = qOrig;
+    if (qDest) {
+      document.getElementById("advDest").value = qDest;
+      if (state.corridors.some(c => c.id === qDest)) {
+        state.selectedHubId = qDest;
+        renderMap();
+      }
+    }
+    if (urlP.get("tab") === "advisor") {
+      const advBtn = document.querySelector('[data-view="view-advisor"]');
+      if (advBtn) advBtn.click();
+    }
+    runSmartAdvisor();
+  });
   loadCareers();
 })();
 </script>
